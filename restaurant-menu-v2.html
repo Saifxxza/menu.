@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منيو مطعم الذواقة - قائمة طعام إلكترونية</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel Standalone -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Hover effects */
+        .menu-card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .menu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.15) !important;
+        }
+        
+        .menu-card:hover img {
+            transform: scale(1.05);
+        }
+        
+        button:hover {
+            opacity: 0.9;
+            transform: scale(1.02);
+        }
+        
+        input:focus, textarea:focus, select:focus {
+            border-color: #667eea !important;
+        }
+        
+        /* Loading animation */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .menu-card {
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: #5568d3;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .menu-grid {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr !important;
+            }
+            
+            .tabs {
+                justify-content: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Simple icon components (replacing Lucide)
+        const Search = () => <span>🔍</span>;
+        const ShoppingCart = () => <span>🛒</span>;
+        const TrendingUp = () => <span>🔥</span>;
+        const Sparkles = () => <span>⭐</span>;
+        const Tag = () => <span>🏷️</span>;
+        const MenuIcon = () => <span>📋</span>;
+        const X = () => <span>✖️</span>;
+        const Plus = () => <span>➕</span>;
+        const Edit = () => <span>✏️</span>;
+        const Trash2 = () => <span>🗑️</span>;
+
+        // ===============================
+        // 🎨 INITIAL MENU DATA
+        // ===============================
+        const initialMenuItems = [
+          {
+            id: 1,
+            name: 'برجر كلاسيك',
+            nameEn: 'Classic Burger',
+            description: 'برجر لحم طازج مع الخس والطماطم والجبن',
+            category: 'وجبات رئيسية',
+            price: 25000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=400&h=300&fit=crop',
+            isBestSeller: true,
+            isRecommended: false,
+            isOnSale: false
+          },
+          {
+            id: 2,
+            name: 'بيتزا مارجريتا',
+            nameEn: 'Margherita Pizza',
+            description: 'بيتزا إيطالية كلاسيكية بالجبن والريحان',
+            category: 'وجبات رئيسية',
+            price: 35000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=400&h=300&fit=crop',
+            isBestSeller: true,
+            isRecommended: true,
+            isOnSale: false
+          },
+          {
+            id: 3,
+            name: 'دجاج مشوي',
+            nameEn: 'Grilled Chicken',
+            description: 'صدور دجاج مشوية مع الخضار والأرز',
+            category: 'وجبات رئيسية',
+            price: 30000,
+            discountPrice: 25000,
+            image: 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=400&h=300&fit=crop',
+            isBestSeller: true,
+            isRecommended: false,
+            isOnSale: true
+          },
+          {
+            id: 4,
+            name: 'سلطة قيصر',
+            nameEn: 'Caesar Salad',
+            description: 'سلطة طازجة مع صوص القيصر والخبز المحمص',
+            category: 'مقبلات',
+            price: 15000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1546793665-c74683f339c1?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: true,
+            isOnSale: false
+          },
+          {
+            id: 5,
+            name: 'أجنحة دجاج حارة',
+            nameEn: 'Spicy Wings',
+            description: 'أجنحة دجاج مقرمشة بالصوص الحار',
+            category: 'مقبلات',
+            price: 20000,
+            discountPrice: 15000,
+            image: 'https://images.unsplash.com/photo-1608039755401-742074f0548d?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: false,
+            isOnSale: true
+          },
+          {
+            id: 6,
+            name: 'بطاطس مقلية',
+            nameEn: 'French Fries',
+            description: 'بطاطس مقرمشة مع الملح والبهارات',
+            category: 'مقبلات',
+            price: 10000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1573080496219-bb080dd4f877?w=400&h=300&fit=crop',
+            isBestSeller: true,
+            isRecommended: false,
+            isOnSale: false
+          },
+          {
+            id: 7,
+            name: 'عصير برتقال طازج',
+            nameEn: 'Fresh Orange Juice',
+            description: 'عصير برتقال طبيعي 100%',
+            category: 'مشروبات',
+            price: 8000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1600271886742-f049cd451bba?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: true,
+            isOnSale: false
+          },
+          {
+            id: 8,
+            name: 'كوكتيل فواكه',
+            nameEn: 'Fruit Cocktail',
+            description: 'مزيج منعش من الفواكه الطازجة',
+            category: 'مشروبات',
+            price: 12000,
+            discountPrice: 10000,
+            image: 'https://images.unsplash.com/photo-1546173159-315724a31696?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: false,
+            isOnSale: true
+          },
+          {
+            id: 9,
+            name: 'قهوة تركية',
+            nameEn: 'Turkish Coffee',
+            description: 'قهوة تركية أصيلة محضرة بعناية',
+            category: 'مشروبات',
+            price: 7000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1610889556528-9a770e32642f?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: true,
+            isOnSale: false
+          },
+          {
+            id: 10,
+            name: 'كيك الشوكولاتة',
+            nameEn: 'Chocolate Cake',
+            description: 'كيك شوكولاتة غني وكريمي',
+            category: 'حلويات',
+            price: 18000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=400&h=300&fit=crop',
+            isBestSeller: true,
+            isRecommended: true,
+            isOnSale: false
+          },
+          {
+            id: 11,
+            name: 'آيس كريم الفانيليا',
+            nameEn: 'Vanilla Ice Cream',
+            description: 'آيس كريم كريمي بنكهة الفانيليا',
+            category: 'حلويات',
+            price: 12000,
+            discountPrice: 9000,
+            image: 'https://images.unsplash.com/photo-1563805042-7684c019e1cb?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: false,
+            isOnSale: true
+          },
+          {
+            id: 12,
+            name: 'تيراميسو',
+            nameEn: 'Tiramisu',
+            description: 'حلى إيطالي كلاسيكي بالقهوة والكريمة',
+            category: 'حلويات',
+            price: 22000,
+            discountPrice: null,
+            image: 'https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=400&h=300&fit=crop',
+            isBestSeller: false,
+            isRecommended: true,
+            isOnSale: false
+          }
+        ];
+
+        const categories = ['الكل', 'وجبات رئيسية', 'مقبلات', 'مشروبات', 'حلويات'];
+
+        // ===============================
+        // 🎨 MAIN APP COMPONENT
+        // ===============================
+        function RestaurantMenu() {
+          const [menuItems, setMenuItems] = useState(initialMenuItems);
+          const [selectedCategory, setSelectedCategory] = useState('الكل');
+          const [searchQuery, setSearchQuery] = useState('');
+          const [activeTab, setActiveTab] = useState('menu');
+          const [isAdminMode, setIsAdminMode] = useState(false);
+
+          useEffect(() => {
+            const saved = localStorage.getItem('restaurantMenu');
+            if (saved) {
+              try {
+                setMenuItems(JSON.parse(saved));
+              } catch (e) {
+                console.error('Error loading saved menu:', e);
+              }
+            }
+          }, []);
+
+          useEffect(() => {
+            localStorage.setItem('restaurantMenu', JSON.stringify(menuItems));
+          }, [menuItems]);
+
+          const filteredItems = menuItems.filter(item => {
+            const matchesCategory = selectedCategory === 'الكل' || item.category === selectedCategory;
+            const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                 item.nameEn.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                 item.description.toLowerCase().includes(searchQuery.toLowerCase());
+            return matchesCategory && matchesSearch;
+          });
+
+          const bestSellers = menuItems.filter(item => item.isBestSeller);
+          const recommended = menuItems.filter(item => item.isRecommended);
+          const onSale = menuItems.filter(item => item.isOnSale);
+
+          const formatPrice = (price) => {
+            return new Intl.NumberFormat('ar-IQ', { 
+              style: 'decimal',
+              minimumFractionDigits: 0
+            }).format(price) + ' د.ع';
+          };
+
+          return (
+            <div className="app" style={styles.app}>
+              <header style={styles.header}>
+                <div style={styles.container}>
+                  <div style={styles.headerContent}>
+                    <div style={styles.logo}>
+                      <div style={styles.logoIcon}><MenuIcon /></div>
+                      <div style={styles.logoText}>
+                        <h1 style={styles.restaurantName}>مطعم الذواقة</h1>
+                        <p style={styles.restaurantTagline}>أطباق شهية لكل الأذواق</p>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => setIsAdminMode(!isAdminMode)}
+                      style={{...styles.adminButton, ...(isAdminMode ? styles.adminButtonActive : {})}}
+                    >
+                      {isAdminMode ? 'العودة للقائمة' : 'لوحة التحكم'}
+                    </button>
+                  </div>
+                </div>
+              </header>
+
+              {!isAdminMode ? (
+                <>
+                  <div style={styles.searchSection}>
+                    <div style={styles.container}>
+                      <div style={styles.searchBar}>
+                        <Search />
+                        <input
+                          type="text"
+                          placeholder="ابحث عن طبقك المفضل..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          style={styles.searchInput}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={styles.tabsSection}>
+                    <div style={styles.container}>
+                      <div style={styles.tabs}>
+                        <button
+                          onClick={() => setActiveTab('menu')}
+                          style={{...styles.tab, ...(activeTab === 'menu' ? styles.tabActive : {})}}
+                        >
+                          <MenuIcon /> <span>القائمة</span>
+                        </button>
+                        <button
+                          onClick={() => setActiveTab('bestsellers')}
+                          style={{...styles.tab, ...(activeTab === 'bestsellers' ? styles.tabActive : {})}}
+                        >
+                          <TrendingUp /> <span>الأكثر مبيعاً</span>
+                        </button>
+                        <button
+                          onClick={() => setActiveTab('recommended')}
+                          style={{...styles.tab, ...(activeTab === 'recommended' ? styles.tabActive : {})}}
+                        >
+                          <Sparkles /> <span>مقترحاتنا</span>
+                        </button>
+                        <button
+                          onClick={() => setActiveTab('offers')}
+                          style={{...styles.tab, ...(activeTab === 'offers' ? styles.tabActive : {})}}
+                        >
+                          <Tag /> <span>العروض</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div style={styles.container}>
+                    {activeTab === 'menu' && (
+                      <div style={styles.categories}>
+                        {categories.map(category => (
+                          <button
+                            key={category}
+                            onClick={() => setSelectedCategory(category)}
+                            style={{
+                              ...styles.categoryButton,
+                              ...(selectedCategory === category ? styles.categoryButtonActive : {})
+                            }}
+                          >
+                            {category}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="menu-grid" style={styles.menuGrid}>
+                      {(activeTab === 'menu' ? filteredItems :
+                        activeTab === 'bestsellers' ? bestSellers :
+                        activeTab === 'recommended' ? recommended : onSale
+                      ).map(item => (
+                        <MenuCard key={item.id} item={item} formatPrice={formatPrice} />
+                      ))}
+                    </div>
+
+                    {(activeTab === 'menu' ? filteredItems :
+                      activeTab === 'bestsellers' ? bestSellers :
+                      activeTab === 'recommended' ? recommended : onSale
+                    ).length === 0 && (
+                      <div style={styles.emptyState}>
+                        <p>لا توجد أطباق في هذا القسم</p>
+                      </div>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <AdminPanel 
+                  menuItems={menuItems} 
+                  setMenuItems={setMenuItems}
+                  formatPrice={formatPrice}
+                />
+              )}
+
+              <footer style={styles.footer}>
+                <div style={styles.container}>
+                  <p>© 2024 مطعم الذواقة - جميع الحقوق محفوظة</p>
+                  <p style={styles.footerSmall}>تم التطوير بواسطة Claude AI</p>
+                </div>
+              </footer>
+            </div>
+          );
+        }
+
+        // ===============================
+        // 🎨 MENU CARD COMPONENT
+        // ===============================
+        function MenuCard({ item, formatPrice }) {
+          const hasDiscount = item.discountPrice && item.discountPrice < item.price;
+          const discountPercent = hasDiscount 
+            ? Math.round(((item.price - item.discountPrice) / item.price) * 100)
+            : 0;
+
+          return (
+            <div className="menu-card" style={styles.card}>
+              <div style={styles.cardImageWrapper}>
+                <img src={item.image} alt={item.name} style={styles.cardImage} />
+                
+                <div style={styles.badges}>
+                  {item.isBestSeller && (
+                    <span style={{...styles.badge, ...styles.badgeBest}}>
+                      <TrendingUp /> الأكثر مبيعاً
+                    </span>
+                  )}
+                  {item.isRecommended && (
+                    <span style={{...styles.badge, ...styles.badgeRecommended}}>
+                      <Sparkles /> مقترح
+                    </span>
+                  )}
+                  {hasDiscount && (
+                    <span style={{...styles.badge, ...styles.badgeSale}}>
+                      <Tag /> خصم {discountPercent}%
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div style={styles.cardContent}>
+                <div style={styles.cardHeader}>
+                  <h3 style={styles.cardTitle}>{item.name}</h3>
+                  <span style={styles.cardTitleEn}>{item.nameEn}</span>
+                </div>
+                
+                <p style={styles.cardDescription}>{item.description}</p>
+                
+                <div style={styles.cardFooter}>
+                  <div style={styles.priceSection}>
+                    {hasDiscount ? (
+                      <>
+                        <span style={styles.priceOriginal}>{formatPrice(item.price)}</span>
+                        <span style={styles.priceDiscount}>{formatPrice(item.discountPrice)}</span>
+                      </>
+                    ) : (
+                      <span style={styles.price}>{formatPrice(item.price)}</span>
+                    )}
+                  </div>
+                  
+                  <button style={styles.orderButton}>
+                    <ShoppingCart /> <span>اطلب الآن</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // ===============================
+        // 🎨 ADMIN PANEL COMPONENT
+        // ===============================
+        function AdminPanel({ menuItems, setMenuItems, formatPrice }) {
+          const [showForm, setShowForm] = useState(false);
+          const [editingItem, setEditingItem] = useState(null);
+          const [formData, setFormData] = useState({
+            name: '',
+            nameEn: '',
+            description: '',
+            category: 'وجبات رئيسية',
+            price: '',
+            discountPrice: '',
+            image: '',
+            isBestSeller: false,
+            isRecommended: false,
+            isOnSale: false
+          });
+
+          const handleAdd = () => {
+            setEditingItem(null);
+            setFormData({
+              name: '',
+              nameEn: '',
+              description: '',
+              category: 'وجبات رئيسية',
+              price: '',
+              discountPrice: '',
+              image: '',
+              isBestSeller: false,
+              isRecommended: false,
+              isOnSale: false
+            });
+            setShowForm(true);
+          };
+
+          const handleEdit = (item) => {
+            setEditingItem(item);
+            setFormData(item);
+            setShowForm(true);
+          };
+
+          const handleDelete = (id) => {
+            if (window.confirm('هل أنت متأكد من حذف هذا الطبق؟')) {
+              setMenuItems(menuItems.filter(item => item.id !== id));
+            }
+          };
+
+          const handleSubmit = (e) => {
+            e.preventDefault();
+            
+            if (editingItem) {
+              setMenuItems(menuItems.map(item => 
+                item.id === editingItem.id ? { ...formData, id: item.id } : item
+              ));
+            } else {
+              const newItem = {
+                ...formData,
+                id: Math.max(...menuItems.map(i => i.id), 0) + 1,
+                price: parseFloat(formData.price),
+                discountPrice: formData.discountPrice ? parseFloat(formData.discountPrice) : null
+              };
+              setMenuItems([...menuItems, newItem]);
+            }
+            
+            setShowForm(false);
+          };
+
+          return (
+            <div style={styles.adminPanel}>
+              <div style={styles.container}>
+                <div style={styles.adminHeader}>
+                  <h2 style={styles.adminTitle}>لوحة التحكم - إدارة المنيو</h2>
+                  <button onClick={handleAdd} style={styles.addButton}>
+                    <Plus /> إضافة طبق جديد
+                  </button>
+                </div>
+
+                {showForm && (
+                  <div style={styles.formOverlay} onClick={() => setShowForm(false)}>
+                    <div style={styles.formModal} onClick={(e) => e.stopPropagation()}>
+                      <div style={styles.formHeader}>
+                        <h3>{editingItem ? 'تعديل الطبق' : 'إضافة طبق جديد'}</h3>
+                        <button onClick={() => setShowForm(false)} style={styles.closeButton}>
+                          <X />
+                        </button>
+                      </div>
+                      
+                      <form onSubmit={handleSubmit} style={styles.form}>
+                        <div className="form-row" style={styles.formRow}>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>اسم الطبق (عربي)</label>
+                            <input
+                              type="text"
+                              required
+                              value={formData.name}
+                              onChange={(e) => setFormData({...formData, name: e.target.value})}
+                              style={styles.input}
+                            />
+                          </div>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>اسم الطبق (English)</label>
+                            <input
+                              type="text"
+                              required
+                              value={formData.nameEn}
+                              onChange={(e) => setFormData({...formData, nameEn: e.target.value})}
+                              style={styles.input}
+                            />
+                          </div>
+                        </div>
+
+                        <div style={styles.formGroup}>
+                          <label style={styles.label}>الوصف</label>
+                          <textarea
+                            required
+                            value={formData.description}
+                            onChange={(e) => setFormData({...formData, description: e.target.value})}
+                            style={{...styles.input, minHeight: '80px'}}
+                          />
+                        </div>
+
+                        <div className="form-row" style={styles.formRow}>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>التصنيف</label>
+                            <select
+                              value={formData.category}
+                              onChange={(e) => setFormData({...formData, category: e.target.value})}
+                              style={styles.input}
+                            >
+                              {categories.filter(c => c !== 'الكل').map(cat => (
+                                <option key={cat} value={cat}>{cat}</option>
+                              ))}
+                            </select>
+                          </div>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>رابط الصورة</label>
+                            <input
+                              type="url"
+                              required
+                              value={formData.image}
+                              onChange={(e) => setFormData({...formData, image: e.target.value})}
+                              style={styles.input}
+                              placeholder="https://..."
+                            />
+                          </div>
+                        </div>
+
+                        <div className="form-row" style={styles.formRow}>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>السعر (د.ع)</label>
+                            <input
+                              type="number"
+                              required
+                              value={formData.price}
+                              onChange={(e) => setFormData({...formData, price: e.target.value})}
+                              style={styles.input}
+                            />
+                          </div>
+                          <div style={styles.formGroup}>
+                            <label style={styles.label}>السعر بعد الخصم (اختياري)</label>
+                            <input
+                              type="number"
+                              value={formData.discountPrice}
+                              onChange={(e) => setFormData({...formData, discountPrice: e.target.value})}
+                              style={styles.input}
+                            />
+                          </div>
+                        </div>
+
+                        <div style={styles.checkboxGroup}>
+                          <label style={styles.checkboxLabel}>
+                            <input
+                              type="checkbox"
+                              checked={formData.isBestSeller}
+                              onChange={(e) => setFormData({...formData, isBestSeller: e.target.checked})}
+                              style={styles.checkbox}
+                            />
+                            الأكثر مبيعاً
+                          </label>
+                          <label style={styles.checkboxLabel}>
+                            <input
+                              type="checkbox"
+                              checked={formData.isRecommended}
+                              onChange={(e) => setFormData({...formData, isRecommended: e.target.checked})}
+                              style={styles.checkbox}
+                            />
+                            مقترح
+                          </label>
+                          <label style={styles.checkboxLabel}>
+                            <input
+                              type="checkbox"
+                              checked={formData.isOnSale}
+                              onChange={(e) => setFormData({...formData, isOnSale: e.target.checked})}
+                              style={styles.checkbox}
+                            />
+                            عرض خاص
+                          </label>
+                        </div>
+
+                        <div style={styles.formActions}>
+                          <button type="button" onClick={() => setShowForm(false)} style={styles.cancelButton}>
+                            إلغاء
+                          </button>
+                          <button type="submit" style={styles.submitButton}>
+                            {editingItem ? 'حفظ التعديلات' : 'إضافة الطبق'}
+                          </button>
+                        </div>
+                      </form>
+                    </div>
+                  </div>
+                )}
+
+                <div style={styles.adminTable}>
+                  <table style={styles.table}>
+                    <thead>
+                      <tr style={styles.tableHeader}>
+                        <th style={styles.th}>الصورة</th>
+                        <th style={styles.th}>الاسم</th>
+                        <th style={styles.th}>التصنيف</th>
+                        <th style={styles.th}>السعر</th>
+                        <th style={styles.th}>الحالة</th>
+                        <th style={styles.th}>الإجراءات</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {menuItems.map(item => (
+                        <tr key={item.id} style={styles.tableRow}>
+                          <td style={styles.td}>
+                            <img src={item.image} alt={item.name} style={styles.tableImage} />
+                          </td>
+                          <td style={styles.td}>
+                            <div>{item.name}</div>
+                            <div style={styles.tableSubtext}>{item.nameEn}</div>
+                          </td>
+                          <td style={styles.td}>{item.category}</td>
+                          <td style={styles.td}>
+                            {item.discountPrice ? (
+                              <div>
+                                <div style={styles.tablePrice}>{formatPrice(item.discountPrice)}</div>
+                                <div style={styles.tableOldPrice}>{formatPrice(item.price)}</div>
+                              </div>
+                            ) : (
+                              formatPrice(item.price)
+                            )}
+                          </td>
+                          <td style={styles.td}>
+                            <div style={styles.statusBadges}>
+                              {item.isBestSeller && <span style={styles.statusBadge}>🔥 مبيعاً</span>}
+                              {item.isRecommended && <span style={styles.statusBadge}>⭐ مقترح</span>}
+                              {item.isOnSale && <span style={styles.statusBadge}>🏷️ عرض</span>}
+                            </div>
+                          </td>
+                          <td style={styles.td}>
+                            <div style={styles.actionButtons}>
+                              <button onClick={() => handleEdit(item)} style={styles.editBtn}>
+                                <Edit />
+                              </button>
+                              <button onClick={() => handleDelete(item.id)} style={styles.deleteBtn}>
+                                <Trash2 />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        // ===============================
+        // 🎨 STYLES
+        // ===============================
+        const styles = {
+          app: {
+            minHeight: '100vh',
+            backgroundColor: '#f8f9fa',
+            fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+            direction: 'rtl'
+          },
+          header: {
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            padding: '2rem 0',
+            boxShadow: '0 4px 6px rgba(0,0,0,0.1)'
+          },
+          container: {
+            maxWidth: '1200px',
+            margin: '0 auto',
+            padding: '0 1rem'
+          },
+          headerContent: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          },
+          logo: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem'
+          },
+          logoIcon: {
+            fontSize: '2rem'
+          },
+          logoText: {
+            color: '#fff'
+          },
+          restaurantName: {
+            margin: 0,
+            fontSize: '2rem',
+            fontWeight: 'bold'
+          },
+          restaurantTagline: {
+            margin: '0.25rem 0 0 0',
+            fontSize: '0.9rem',
+            opacity: 0.9
+          },
+          adminButton: {
+            padding: '0.75rem 1.5rem',
+            backgroundColor: 'rgba(255,255,255,0.2)',
+            border: '2px solid rgba(255,255,255,0.3)',
+            borderRadius: '12px',
+            color: '#fff',
+            cursor: 'pointer',
+            fontWeight: 'bold',
+            transition: 'all 0.3s',
+            fontSize: '1rem'
+          },
+          adminButtonActive: {
+            backgroundColor: '#fff',
+            color: '#667eea'
+          },
+          searchSection: {
+            padding: '2rem 0',
+            backgroundColor: '#fff'
+          },
+          searchBar: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1rem',
+            padding: '1rem',
+            backgroundColor: '#f8f9fa',
+            borderRadius: '16px',
+            border: '2px solid #e9ecef'
+          },
+          searchInput: {
+            flex: 1,
+            border: 'none',
+            background: 'transparent',
+            fontSize: '1rem',
+            outline: 'none',
+            fontFamily: 'inherit'
+          },
+          tabsSection: {
+            backgroundColor: '#fff',
+            borderBottom: '1px solid #e9ecef',
+            position: 'sticky',
+            top: 0,
+            zIndex: 10
+          },
+          tabs: {
+            display: 'flex',
+            gap: '0.5rem',
+            overflowX: 'auto',
+            padding: '0.5rem 0'
+          },
+          tab: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.75rem 1.5rem',
+            backgroundColor: 'transparent',
+            border: 'none',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            fontSize: '1rem',
+            fontWeight: '500',
+            color: '#6c757d',
+            transition: 'all 0.3s',
+            whiteSpace: 'nowrap'
+          },
+          tabActive: {
+            backgroundColor: '#667eea',
+            color: '#fff'
+          },
+          categories: {
+            display: 'flex',
+            gap: '0.75rem',
+            margin: '2rem 0',
+            flexWrap: 'wrap'
+          },
+          categoryButton: {
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#fff',
+            border: '2px solid #e9ecef',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            fontSize: '1rem',
+            fontWeight: '500',
+            color: '#495057',
+            transition: 'all 0.3s'
+          },
+          categoryButtonActive: {
+            backgroundColor: '#667eea',
+            borderColor: '#667eea',
+            color: '#fff'
+          },
+          menuGrid: {
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gap: '1.5rem',
+            marginBottom: '3rem'
+          },
+          card: {
+            backgroundColor: '#fff',
+            borderRadius: '16px',
+            overflow: 'hidden',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+            cursor: 'pointer'
+          },
+          cardImageWrapper: {
+            position: 'relative',
+            height: '200px',
+            overflow: 'hidden'
+          },
+          cardImage: {
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            transition: 'transform 0.3s'
+          },
+          badges: {
+            position: 'absolute',
+            top: '0.75rem',
+            right: '0.75rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.5rem'
+          },
+          badge: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.25rem',
+            padding: '0.375rem 0.75rem',
+            borderRadius: '20px',
+            fontSize: '0.75rem',
+            fontWeight: 'bold',
+            color: '#fff'
+          },
+          badgeBest: {
+            background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)'
+          },
+          badgeRecommended: {
+            background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)'
+          },
+          badgeSale: {
+            background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)'
+          },
+          cardContent: {
+            padding: '1.25rem'
+          },
+          cardHeader: {
+            marginBottom: '0.75rem'
+          },
+          cardTitle: {
+            fontSize: '1.25rem',
+            fontWeight: 'bold',
+            color: '#212529',
+            margin: '0 0 0.25rem 0'
+          },
+          cardTitleEn: {
+            fontSize: '0.875rem',
+            color: '#6c757d'
+          },
+          cardDescription: {
+            fontSize: '0.9rem',
+            color: '#6c757d',
+            lineHeight: '1.6',
+            marginBottom: '1rem'
+          },
+          cardFooter: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: '1rem',
+            paddingTop: '1rem',
+            borderTop: '1px solid #e9ecef'
+          },
+          priceSection: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.25rem'
+          },
+          price: {
+            fontSize: '1.25rem',
+            fontWeight: 'bold',
+            color: '#667eea'
+          },
+          priceOriginal: {
+            fontSize: '0.9rem',
+            color: '#6c757d',
+            textDecoration: 'line-through'
+          },
+          priceDiscount: {
+            fontSize: '1.25rem',
+            fontWeight: 'bold',
+            color: '#28a745'
+          },
+          orderButton: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.75rem 1.25rem',
+            backgroundColor: '#667eea',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            fontSize: '1rem',
+            fontWeight: 'bold',
+            transition: 'all 0.3s'
+          },
+          emptyState: {
+            textAlign: 'center',
+            padding: '4rem 2rem',
+            color: '#6c757d',
+            fontSize: '1.1rem'
+          },
+          footer: {
+            backgroundColor: '#343a40',
+            color: '#fff',
+            padding: '2rem 0',
+            textAlign: 'center',
+            marginTop: 'auto'
+          },
+          footerSmall: {
+            fontSize: '0.875rem',
+            opacity: 0.7,
+            marginTop: '0.5rem'
+          },
+          adminPanel: {
+            padding: '2rem 0',
+            minHeight: '60vh'
+          },
+          adminHeader: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '2rem',
+            flexWrap: 'wrap',
+            gap: '1rem'
+          },
+          adminTitle: {
+            fontSize: '1.75rem',
+            fontWeight: 'bold',
+            color: '#212529'
+          },
+          addButton: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#28a745',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            fontSize: '1rem',
+            fontWeight: 'bold'
+          },
+          formOverlay: {
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0,0,0,0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem'
+          },
+          formModal: {
+            backgroundColor: '#fff',
+            borderRadius: '16px',
+            maxWidth: '600px',
+            width: '100%',
+            maxHeight: '90vh',
+            overflow: 'auto'
+          },
+          formHeader: {
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            padding: '1.5rem',
+            borderBottom: '1px solid #e9ecef'
+          },
+          closeButton: {
+            backgroundColor: 'transparent',
+            border: 'none',
+            cursor: 'pointer',
+            padding: '0.5rem',
+            fontSize: '1.5rem'
+          },
+          form: {
+            padding: '1.5rem'
+          },
+          formRow: {
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: '1rem',
+            marginBottom: '1rem'
+          },
+          formGroup: {
+            marginBottom: '1rem'
+          },
+          label: {
+            display: 'block',
+            marginBottom: '0.5rem',
+            fontWeight: '500',
+            color: '#495057'
+          },
+          input: {
+            width: '100%',
+            padding: '0.75rem',
+            border: '2px solid #e9ecef',
+            borderRadius: '8px',
+            fontSize: '1rem',
+            fontFamily: 'inherit',
+            outline: 'none',
+            transition: 'border-color 0.3s'
+          },
+          checkboxGroup: {
+            display: 'flex',
+            gap: '1.5rem',
+            marginBottom: '1.5rem',
+            flexWrap: 'wrap'
+          },
+          checkboxLabel: {
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.5rem',
+            cursor: 'pointer'
+          },
+          checkbox: {
+            width: '18px',
+            height: '18px',
+            cursor: 'pointer'
+          },
+          formActions: {
+            display: 'flex',
+            gap: '1rem',
+            justifyContent: 'flex-end',
+            paddingTop: '1rem',
+            borderTop: '1px solid #e9ecef'
+          },
+          cancelButton: {
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#6c757d',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '1rem'
+          },
+          submitButton: {
+            padding: '0.75rem 1.5rem',
+            backgroundColor: '#667eea',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '8px',
+            cursor: 'pointer',
+            fontSize: '1rem',
+            fontWeight: 'bold'
+          },
+          adminTable: {
+            backgroundColor: '#fff',
+            borderRadius: '16px',
+            overflow: 'auto',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+          },
+          table: {
+            width: '100%',
+            borderCollapse: 'collapse',
+            minWidth: '600px'
+          },
+          tableHeader: {
+            backgroundColor: '#f8f9fa'
+          },
+          th: {
+            padding: '1rem',
+            textAlign: 'right',
+            fontWeight: 'bold',
+            color: '#495057',
+            borderBottom: '2px solid #e9ecef'
+          },
+          tableRow: {
+            borderBottom: '1px solid #e9ecef'
+          },
+          td: {
+            padding: '1rem'
+          },
+          tableImage: {
+            width: '60px',
+            height: '60px',
+            objectFit: 'cover',
+            borderRadius: '8px'
+          },
+          tableSubtext: {
+            fontSize: '0.875rem',
+            color: '#6c757d',
+            marginTop: '0.25rem'
+          },
+          tablePrice: {
+            fontWeight: 'bold',
+            color: '#28a745'
+          },
+          tableOldPrice: {
+            fontSize: '0.875rem',
+            color: '#6c757d',
+            textDecoration: 'line-through'
+          },
+          statusBadges: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.25rem'
+          },
+          statusBadge: {
+            fontSize: '0.75rem',
+            padding: '0.25rem 0.5rem',
+            backgroundColor: '#f8f9fa',
+            borderRadius: '4px',
+            display: 'inline-block'
+          },
+          actionButtons: {
+            display: 'flex',
+            gap: '0.5rem'
+          },
+          editBtn: {
+            padding: '0.5rem',
+            backgroundColor: '#667eea',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontSize: '1.2rem'
+          },
+          deleteBtn: {
+            padding: '0.5rem',
+            backgroundColor: '#dc3545',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px',
+            cursor: 'pointer',
+            fontSize: '1.2rem'
+          }
+        };
+
+        // Render App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<RestaurantMenu />);
+    </script>
+</body>
+</html>
